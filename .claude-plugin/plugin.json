@@ -9,5 +9,6 @@
     "jira",
     "code-review",
     "tickets"
-  ]
+  ],
+  "license": "MIT"
 }
