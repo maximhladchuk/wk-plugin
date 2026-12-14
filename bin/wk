@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# wk — tiny state helper for the wk workflow. All state lives in <repo>/.work/
+WK_HOME="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+set -euo pipefail
+root() { git rev-parse --show-toplevel 2>/dev/null; }
+R="$(root || true)"
+need_repo() { [ -n "$R" ] || { echo "wk: not in a git repo" >&2; exit 1; }; }
+
+key() { # ticket key: .work/current (if set on this branch) > branch name > .work/current
+  need_repo
+  local br cur ck cb bk
+  br="$(git -C "$R" branch --show-current 2>/dev/null || true)"
+  cur="$(cat "$R/.work/current" 2>/dev/null || true)"; ck="${cur%% *}"; cb="${cur#* }"
+  [ -n "$ck" ] && [ "$cb" = "$br" ] && { echo "$ck"; return; }
+  bk="$(printf '%s' "$br" | grep -oE '[A-Z][A-Z0-9]+-[0-9]+' | head -1 || true)"
+  [ -n "$bk" ] && { echo "$bk"; return; }
+  echo "$ck"
+}
+base() { # base branch: project.md "base:" line, else origin/HEAD, else main/master/develop
+  need_repo
+  local b=""
+  [ -f "$R/.work/project.md" ] && b="$(grep -E '^base:' "$R/.work/project.md" | head -1 | sed 's/^base:[[:space:]]*//')"
+  [ -z "$b" ] && b="$(git -C "$R" symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null || true)"
+  if [ -z "$b" ]; then for c in origin/main origin/master origin/develop main master develop; do
+    git -C "$R" rev-parse -q --verify "$c" >/dev/null && { b=$c; break; }; done; fi
+  echo "$b"
+}
+hash() { # fingerprint of all changes vs base (committed + uncommitted + untracked), excluding .work
+  need_repo; cd "$R"
+  local mb; mb="$(git merge-base HEAD "$(base)" 2>/dev/null || git rev-parse HEAD)"
+  { git diff "$mb" -- . ':(exclude).work'
+    git ls-files -o --exclude-standard -- . ':(exclude).work' | while read -r f; do echo "$f"; cat "$f" 2>/dev/null; done
+  } | { if command -v shasum >/dev/null; then shasum; else sha1sum; fi; } | cut -c1-12
+}
+init() {
+  need_repo
+  mkdir -p "$R/.work/tickets"
+  local ex="$R/.git/info/exclude"; [ -f "$R/.git" ] && ex="$(git -C "$R" rev-parse --git-path info/exclude)"
+  mkdir -p "$(dirname "$ex")"; touch "$ex"
+  grep -qxF '.work/' "$ex" || echo '.work/' >> "$ex"
+  if [ ! -f "$R/.work/project.md" ]; then
+    cp "$WK_HOME/templates/"project.md "$R/.work/project.md"
+    local b; b="$(base)"; sed "s#^base:.*#base: $b#" "$R/.work/project.md" > "$R/.work/project.md.tmp" && mv "$R/.work/project.md.tmp" "$R/.work/project.md"
+  fi
+  [ -f "$R/.work/lessons.md" ]  || cp "$WK_HOME/templates/"lessons.md  "$R/.work/lessons.md"
+  echo "$R/.work"
+}
+start() { # wk start KEY  -> creates ticket dir, sets current
+  init >/dev/null; local k="${1:?key}"; local d="$R/.work/tickets/$k"
+  mkdir -p "$d"
+  for f in state decisions; do [ -f "$d/$f.md" ] || sed "s/{{KEY}}/$k/g" "$WK_HOME/templates/"$f.md > "$d/$f.md"; done
+  echo "$k $(git -C "$R" branch --show-current)" > "$R/.work/current"; echo "$d"
+}
+dir() { need_repo; local k; k="$(key)"; [ -n "$k" ] && echo "$R/.work/tickets/$k"; }
+case "${1:-}" in
+  key) key;; base) base;; hash) hash;; init) init;; start) shift; start "$@";; dir) dir;; root) need_repo; echo "$R";;
+  *) echo "usage: wk key|base|hash|init|start KEY|dir|root" >&2; exit 2;;
+esac

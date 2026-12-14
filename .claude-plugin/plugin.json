@@ -1,0 +1,13 @@
+{
+  "name": "wk",
+  "description": "Ticket workflow: research, plan, execute, verify. One folder per ticket in .work/, two reviewers, and a Stop hook that blocks 'done' without a fresh review.",
+  "author": {
+    "name": "Maxim Hladchuk"
+  },
+  "keywords": [
+    "workflow",
+    "jira",
+    "code-review",
+    "tickets"
+  ]
+}

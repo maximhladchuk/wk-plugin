@@ -1,0 +1,14 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "wk",
+  "description": "wk ticket workflow for Claude Code",
+  "owner": { "name": "Maxim Hladchuk" },
+  "plugins": [
+    {
+      "name": "wk",
+      "description": "Ticket workflow: research, plan, execute, verify, with a review gate.",
+      "source": "./",
+      "category": "productivity"
+    }
+  ]
+}

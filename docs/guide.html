@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>wk workflow guide</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text&family=Inter:wght@400;600&family=JetBrains+Mono&display=swap">
+<style>
+/* VOICE work, technical reference
+   IDEA a central bank bulletin: ruled, sober, one teal
+   PICTURE the ticket pipeline: 5 stages, who runs each, which file it writes, the review gate
+   COLOUR white, ink, teal #0b5d63, rule grey; night #0d1416
+   TYPE Libre Caslon Text for headings + Inter for text, mono for paths
+   LAYOUT title across top, pipeline full width beneath; sections as two columns, stacked on phone */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1416);--ink:light-dark(#14161a,#e6eceb);--mut:light-dark(#5b6168,#9aa6a6);--rule:light-dark(#dfe2e5,#25302f);--teal:light-dark(#0b5d63,#5cc2c0);--tint:light-dark(#eef5f5,#13201f);--red:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(24px,4vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto}
+h1,h2{font-family:"Libre Caslon Text",Georgia,serif;font-weight:400;letter-spacing:-.02em;line-height:1.1;margin:0}
+h1{font-size:clamp(32px,5vw,48px)}
+h2{font-size:clamp(24px,3vw,30px);margin-bottom:14px}
+h3{font-size:16px;margin:0 0 6px}
+p{margin:0 0 12px;max-width:68ch}
+.lede{font-size:18px;color:var(--mut);margin-top:12px}
+code,.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:13.5px;overflow-wrap:anywhere}
+code{background:var(--tint);padding:1px 5px;border-radius:3px}
+hr{border:0;border-top:1px solid var(--rule);margin:0}
+.pipe{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;margin-top:28px;border-top:3px solid var(--teal)}
+.st{padding:14px 14px 16px;border-right:1px solid var(--rule);position:relative}
+.st:last-child{border-right:0}
+.st .n{font-family:"Libre Caslon Text",serif;font-size:30px;color:var(--teal);line-height:1}
+.st .nm{font-weight:600;margin:6px 0 2px}
+.st .cmd{color:var(--teal)}
+.st .who{font-size:13.5px;color:var(--mut);margin:8px 0 4px}
+.st .out{font-size:13.5px}
+.st.gate{background:var(--tint)}
+.st.gate::before{content:"";position:absolute;inset:-3px 0 auto 0;height:3px;background:var(--red)}
+.badge{display:inline-block;font-size:12.5px;font-weight:600;padding:1px 7px;border-radius:10px;background:var(--teal);color:var(--bg)}
+.badge.r{background:var(--red)}
+.loop{margin-top:14px;font-size:14px;color:var(--mut)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px)}
+.tree{background:var(--tint);padding:16px 18px;border-radius:6px;line-height:1.7;white-space:pre;overflow-x:auto}
+.tree b{color:var(--teal);font-weight:400}
+.tree i{color:var(--mut);font-style:normal}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600;border-bottom:2px solid var(--ink)}
+.scroll{overflow-x:auto}
+.chat{border-left:3px solid var(--teal);padding:4px 0 4px 16px;margin:12px 0}
+.chat div{margin:4px 0}
+.chat .u{font-weight:600}
+.chat .h{color:var(--mut);font-size:14.5px}
+.note{border:1px solid var(--rule);border-left:3px solid var(--red);padding:12px 16px;border-radius:4px;margin-top:14px}
+ol,ul{padding-left:20px;margin:0 0 12px}li{margin:4px 0}
+@media(max-width:860px){.pipe{grid-template-columns:minmax(0,1fr)}.st{border-right:0;border-bottom:1px solid var(--rule);display:grid;grid-template-columns:44px minmax(0,1fr);column-gap:8px}.st>*{grid-column:2}.st .n{grid-column:1;grid-row:1/span 4}.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--rule)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mut)}}
+</style>
+</head>
+<body>
+
+<section class="band"><div class="wrap">
+  <h1>wk: one ticket, one folder, a review you cannot skip</h1>
+  <p class="lede">6 skills · 3 agents · 3 hooks</p>
+
+  <div class="pipe">
+    <div class="st"><div class="n">1</div><div class="nm">Research</div><div class="mono cmd">/wk:start KEY</div><div class="who">Main chat reads Jira, text or a PR and switches to the ticket branch. Then agent <b>wk:researcher</b> (sonnet) maps the code</div><div class="out mono">ticket.md · context.md</div></div>
+    <div class="st"><div class="n">2</div><div class="nm">Plan</div><div class="mono cmd">/wk:plan</div><div class="who">Main chat writes the plan. You approve it</div><div class="out mono">plan.md</div></div>
+    <div class="st"><div class="n">3</div><div class="nm">Execute</div><div class="mono cmd">/wk:exec</div><div class="who">Main chat writes the code and ticks the steps <code>[x]</code></div><div class="out mono">code · state.md</div></div>
+    <div class="st gate"><div class="n">4</div><div class="nm">Verify <span class="badge r">gate</span></div><div class="mono cmd">/wk:verify</div><div class="who">Agent <b>wk:reviewer</b> (opus) checks the whole diff. On the first loop, agent <b>wk:blind-reviewer</b> (opus) runs in parallel and sees only the ticket and the diff. Starts automatically after execute</div><div class="out mono">review.md · review-blind.md</div></div>
+    <div class="st"><div class="n">5</div><div class="nm">Done</div><div class="mono cmd">you commit</div><div class="who">The agent suggests a commit message. It does not commit or push unless you ask</div><div class="out mono">stage: done</div></div>
+  </div>
+  <p class="loop">If a review gives FAIL, main chat fixes the findings and the reviewer runs again, up to 3 loops. Small minors are fixed; other minors are shown to you for a decision. You can type <code>/clear</code> after any stage.</p>
+  <p class="loop">You do not need to remember the commands. Write what you want in any language ("start PROJ-123", "ok, go", "is it ready?"), and wk picks the step. Replies come in your language; files in <code>.work/</code> stay in English.</p>
+</div></section>
+<hr>
+
+<section class="band"><div class="wrap two">
+  <div>
+    <h2>Back to a ticket after /clear</h2>
+    <div class="chat">
+      <div class="u">/clear</div>
+      <div class="u">back to PROJ-123</div>
+      <div class="h">the hook sees the key, sets <code>.work/current</code> to this ticket and adds its state, plan and decisions to the context</div>
+      <div class="h">the agent tells you the stage and the next step, and continues from there</div>
+    </div>
+    <p>If the current branch does not contain the key, the agent switches to the ticket branch. If there is no branch, it creates one from base. With uncommitted changes it stops and asks.</p>
+    <p>Without a key in the message, wk takes the ticket from the branch name.</p>
+    <p>The hook works only in repos that have <code>.work/</code>. It reacts only to keys with a known prefix: the <code>keys:</code> line in <code>project.md</code>, or the prefixes of tickets already in <code>.work/tickets/</code>. So <code>UTF-8</code> or <code>SHA-256</code> in a message do nothing.</p>
+  </div>
+  <div>
+    <h2>Why the review cannot be skipped</h2>
+    <ol>
+      <li><code>/wk:exec</code> starts <code>/wk:verify</code> after the last step.</li>
+      <li>The <b>Stop hook</b> hashes the whole diff against base. If the hash in <code>review.md</code> is different, or there is no review, the agent cannot end its reply until it runs the reviewer.</li>
+    </ol>
+    <p><b>wk:reviewer</b> checks: every AC is covered · every usage of changed code · edge cases (SSR, null, locales, flags, <code>&lt;a href&gt;</code>) · the closest existing analog · items from lessons.md · lint/types/test.</p>
+    <p><b>wk:blind-reviewer</b> does not see the plan, the decisions or the lessons. It tries to break the change and keeps only findings with a concrete scenario: <code>input → wrong result</code>.</p>
+  </div>
+</div></section>
+<hr>
+
+<section class="band"><div class="wrap two">
+  <div>
+    <h2>Files in the project</h2>
+    <div class="tree mono"><b>.work/</b>                <i>← in .git/info/exclude</i>
+├─ project.md          <i>base, keys, lint/types/test</i>
+├─ lessons.md          <i>mistakes for the whole project</i>
+├─ current             <i>"KEY branch"</i>
+└─ tickets/
+   └─ <b>PROJ-123/</b>
+      ├─ ticket.md        <i>Jira / text / PR</i>
+      ├─ context.md       <i>from researcher</i>
+      ├─ plan.md          <i>steps [ ] / [x]</i>
+      ├─ state.md         <i>stage + next</i>
+      ├─ decisions.md     <i>what and why</i>
+      ├─ review.md        <i>verdict + diff-hash</i>
+      └─ review-blind.md  <i>blind verdict</i></div>
+    <p style="margin-top:12px"><code>.git/info/exclude</code> works like <code>.gitignore</code>, but it lives inside <code>.git</code>, so it never goes into the repo.</p>
+  </div>
+  <div>
+    <h2>Files in the plugin</h2>
+    <div class="tree mono"><b>wk/</b>
+├─ RULES.md            <i>rules for all skills</i>
+├─ templates/          <i>project, lessons, state…</i>
+├─ hooks/hooks.json    <i>3 hooks</i>
+├─ bin/
+│  ├─ wk                <i>key|dir|base|hash|init|start|root</i>
+│  ├─ hook-session-start.sh  <i>active ticket</i>
+│  ├─ hook-prompt.sh    <i>key in a message</i>
+│  └─ hook-stop-gate.sh <i>review lock</i>
+├─ agents/             <i>researcher (sonnet) · reviewer · blind-reviewer (opus)</i>
+└─ skills/             <i>start · resume · plan · exec · verify · lesson</i></div>
+    <p style="margin-top:12px">The hooks come with the plugin (SessionStart, UserPromptSubmit, Stop). Nothing goes into your <code>settings.json</code>.</p>
+  </div>
+</div></section>
+<hr>
+
+<section class="band"><div class="wrap">
+  <h2>Commands</h2>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Command</th><th>When</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td data-l="Command"><code>/wk:start KEY</code></td><td data-l="When">new task</td><td data-l="What">Reads Jira, text or a PR, switches the branch, makes the ticket folder, runs the researcher</td></tr>
+      <tr><td data-l="Command"><code>/wk:plan</code></td><td data-l="When">after research</td><td data-l="What">Writes the steps, the AC → step map and the usages to re-check. Waits for your OK</td></tr>
+      <tr><td data-l="Command"><code>/wk:exec</code></td><td data-l="When">plan approved</td><td data-l="What">Writes the code step by step, then starts verify</td></tr>
+      <tr><td data-l="Command"><code>/wk:verify</code></td><td data-l="When">before a PR</td><td data-l="What">Runs both reviewers, fixes the findings and repeats until PASS</td></tr>
+      <tr><td data-l="Command"><code>/wk:resume</code></td><td data-l="When">after /clear</td><td data-l="What">Same as writing the ticket key in a message</td></tr>
+      <tr><td data-l="Command"><code>/wk:lesson</code></td><td data-l="When">a PR bot or reviewer found something</td><td data-l="What">Adds a line to lessons.md. The reviewer checks it on every next ticket</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+<hr>
+
+<section class="band"><div class="wrap">
+  <h2>What you set up</h2>
+  <ul>
+    <li><b>Project:</b> <code>.work/project.md</code> — base branch, ticket key prefixes (<code>keys:</code>), lint/types/test commands, checklist</li>
+    <li><b>Lessons:</b> <code>.work/lessons.md</code> — filled by <code>/wk:lesson</code>, you can edit it</li>
+    <li><b>Rules, stages, agents:</b> <code>RULES.md</code>, <code>skills/</code>, <code>agents/</code> in the plugin repo. Change them with a PR, then everyone runs <code>/plugin update wk</code></li>
+  </ul>
+</div></section>
+</body>
+</html>
