@@ -6,6 +6,9 @@ R="$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0
 P="$(printf '%s' "$IN" | python3 -c 'import json,sys;print(json.load(sys.stdin).get("prompt",""))' 2>/dev/null)"
 case "$P" in /wk:start*) exit 0;; esac
 [ -d "$R/.work" ] || exit 0   # repo does not use wk: stay silent
+# The user wrote something, so a "wk wait user" pause is over.
+A="$(cd "$R" && "$WK_HOME/bin/wk" dir 2>/dev/null)/state.md"
+[ -f "$A" ] && grep -q '^waiting: user' "$A" && { grep -v '^waiting: user' "$A" > "$A.tmp" && mv "$A.tmp" "$A"; }
 # Ticket prefixes: "keys:" line in .work/project.md (e.g. "keys: ABC PROJ"), else prefixes of existing ticket dirs.
 PFX="$(grep -E '^keys:' "$R/.work/project.md" 2>/dev/null | head -1 | sed 's/^keys:[[:space:]]*//' | tr -s ' ,' '\n' | grep -E '^[A-Z][A-Z0-9]+$' || true)"
 [ -z "$PFX" ] && PFX="$(ls "$R/.work/tickets" 2>/dev/null | grep -oE '^[A-Z][A-Z0-9]+' | sort -u || true)"

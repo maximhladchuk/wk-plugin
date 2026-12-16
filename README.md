@@ -50,6 +50,7 @@ Edit `.work/project.md` once per repo:
 ## What wk does and does not do
 
 - wk does not commit or push. At the end it suggests a commit message. Ask it to commit if you want that.
+- wk keeps the diff small. Every change serves the ticket. Old bugs are listed as "out of scope", not fixed. If the diff is more than 1.5x the planned size, wk stops and asks you.
 - wk switches to the ticket branch, or creates it from base. If there are uncommitted changes, it stops and asks.
 - The hooks do nothing in a repo without `.work/`.
 

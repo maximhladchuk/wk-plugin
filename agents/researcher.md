@@ -23,7 +23,7 @@ Write `context.md`:
 ## Pattern to follow (file:line)
 ## Usages affected by the change (file:line — what could break)
 ## Lessons that apply
-## Risks / edge cases (SSR/CSR, empty/null, locales, feature flags, mobile/desktop)
+## Risks / edge cases (SSR/CSR, empty/null, locales, feature flags, mobile/desktop; mark each one "needed for AC n" or "exists on base")
 ## Open questions (only real blockers for the user/PO)
 ```
 Return to caller: 5 lines max — number of ACs, number of affected usages, top risk, open questions count.

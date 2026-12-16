@@ -13,4 +13,6 @@ case "$stage" in verify|done) gate=1;; execute)
 cur="$(cd "$R" && "$WK_HOME/bin/wk" hash)"
 rev="$(grep -E '^diff-hash:' "$D/review.md" 2>/dev/null | awk '{print $2}')"
 [ "$cur" = "$rev" ] && exit 0
+# "wk wait user|reviewers": a pause is allowed, but only for this exact code and never at stage done.
+[ "$stage" != done ] && grep -qE "^waiting: (user|reviewers) $cur\$" "$D/state.md" && exit 0
 echo "{\"decision\":\"block\",\"reason\":\"[wk] Code changed since last review (diff $cur, review ${rev:-none}). Run /wk:verify — spawn wk:reviewer — before saying the ticket is done.\"}"

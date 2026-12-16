@@ -25,12 +25,34 @@ base() { # base branch: project.md "base:" line, else origin/HEAD, else main/mas
     git -C "$R" rev-parse -q --verify "$c" >/dev/null && { b=$c; break; }; done; fi
   echo "$b"
 }
-hash() { # fingerprint of all changes vs base (committed + uncommitted + untracked), excluding .work
+patch() { # all changes vs base (committed + uncommitted + untracked), excluding .work
   need_repo; cd "$R"
   local mb; mb="$(git merge-base HEAD "$(base)" 2>/dev/null || git rev-parse HEAD)"
-  { git diff "$mb" -- . ':(exclude).work'
-    git ls-files -o --exclude-standard -- . ':(exclude).work' | while read -r f; do echo "$f"; cat "$f" 2>/dev/null; done
-  } | { if command -v shasum >/dev/null; then shasum; else sha1sum; fi; } | cut -c1-12
+  git diff "$mb" -- . ':(exclude).work'
+  git ls-files -o --exclude-standard -- . ':(exclude).work' | while read -r f; do echo "$f"; cat "$f" 2>/dev/null; done
+}
+hash() { # fingerprint of wk patch
+  patch | { if command -v shasum >/dev/null; then shasum; else sha1sum; fi; } | cut -c1-12
+}
+size() { # added/removed lines vs base, untracked files included: source, tests and data/docs separately
+  need_repo; cd "$R"
+  local mb; mb="$(git merge-base HEAD "$(base)" 2>/dev/null || git rev-parse HEAD)"
+  { git diff --no-renames --numstat "$mb" -- . ':(exclude).work'
+    git ls-files -o --exclude-standard -- . ':(exclude).work' | while read -r f; do printf '%s\t0\t%s\n' "$(awk 'END{print NR}' "$f" 2>/dev/null)" "$f"; done
+  } | awk -F'\t' '
+    { k="source"
+      if ($3 ~ /\.(json|ya?ml|md|lock|svg|txt)$/) k="data/docs"
+      if ($3 ~ /(^|\/)(__tests__|__snapshots__|__mocks__|tests?|e2e|cypress)\/|[._-](test|spec)\.|\.snap$/) k="tests"
+      n[k]++; a[k]+=$1; d[k]+=$2 }
+    END { split("source,tests,data/docs", o, ","); for (i=1;i<=3;i++) printf "%s: %d files +%d -%d\n", o[i], n[o[i]], a[o[i]], d[o[i]] }'
+}
+wait_for() { # wk wait user|reviewers: the Stop hook lets the reply end while the code stays at this hash
+  need_repo
+  case "${1:-}" in user|reviewers) ;; *) echo "usage: wk wait user|reviewers" >&2; exit 2;; esac
+  local s h; s="$(dir)/state.md"; h="$(hash)"
+  [ -f "$s" ] || { echo "wk: no state.md for this ticket" >&2; exit 1; }
+  { grep -v '^waiting:' "$s" | awk -v w="waiting: $1 $h" '{print} /^stage:/ && !x {print w; x=1}'; } > "$s.tmp" && mv "$s.tmp" "$s"
+  echo "waiting: $1 $h"
 }
 init() {
   need_repo
@@ -53,6 +75,6 @@ start() { # wk start KEY  -> creates ticket dir, sets current
 }
 dir() { need_repo; local k; k="$(key)"; [ -n "$k" ] && echo "$R/.work/tickets/$k"; }
 case "${1:-}" in
-  key) key;; base) base;; hash) hash;; init) init;; start) shift; start "$@";; dir) dir;; root) need_repo; echo "$R";;
-  *) echo "usage: wk key|base|hash|init|start KEY|dir|root" >&2; exit 2;;
+  key) key;; base) base;; hash) hash;; patch) patch;; size) size;; wait) shift; wait_for "$@";; init) init;; start) shift; start "$@";; dir) dir;; root) need_repo; echo "$R";;
+  *) echo "usage: wk key|base|hash|patch|size|wait user|reviewers|init|start KEY|dir|root" >&2; exit 2;;
 esac
